@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes objectifs</title>
+  <meta name="description" content="Tracker d'objectifs journaliers" />
+  <meta name="theme-color" content="#0F6E56" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --green: #1D9E75;
+      --green-dark: #0F6E56;
+      --green-deep: #085041;
+      --green-light: #E1F5EE;
+      --green-mid: #5DCAA5;
+      --bg: #F7F9F8;
+      --surface: #FFFFFF;
+      --text: #1A1A1A;
+      --text2: #5A6B65;
+      --text3: #9AB0A8;
+      --border: rgba(0,0,0,0.08);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0D1512;
+        --surface: #162019;
+        --text: #E8F2EE;
+        --text2: #7FA898;
+        --text3: #3D5C52;
+        --border: rgba(255,255,255,0.07);
+        --green-light: #0A2B22;
+      }
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'Helvetica Neue', sans-serif; }
+
+    .app { max-width: 420px; margin: 0 auto; padding: 0 0 100px; min-height: 100vh; }
+
+    /* Header */
+    .header { padding: 52px 24px 20px; }
+    .header-date { font-size: 13px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .header-title { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+
+    /* Streak banner */
+    .streak-banner { margin: 0 16px 16px; background: var(--green-dark); border-radius: var(--radius); padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; }
+    .streak-left { }
+    .streak-num { font-size: 40px; font-weight: 800; color: #fff; line-height: 1; }
+    .streak-label { font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 2px; }
+    .streak-icon { font-size: 42px; }
+
+    /* Progress ring */
+    .progress-wrap { display: flex; align-items: center; gap: 16px; margin: 0 16px 16px; background: var(--surface); border-radius: var(--radius); padding: 18px 20px; border: 0.5px solid var(--border); }
+    .ring-wrap { flex-shrink: 0; }
+    svg.ring { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--border); stroke-width: 5; }
+    .ring-fill { fill: none; stroke: var(--green); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.5s cubic-bezier(.4,0,.2,1); }
+    .ring-pct { font-size: 16px; font-weight: 700; fill: var(--text); dominant-baseline: middle; text-anchor: middle; }
+    .progress-text { flex: 1; }
+    .progress-done { font-size: 22px; font-weight: 700; color: var(--text); }
+    .progress-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+    /* Tasks */
+    .section-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 24px; margin-bottom: 10px; }
+    .tasks { display: flex; flex-direction: column; gap: 10px; padding: 0 16px; margin-bottom: 20px; }
+
+    .task { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 18px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: transform 0.1s, background 0.2s; active: scale(0.98); user-select: none; }
+    .task:active { transform: scale(0.98); }
+    .task.done { background: var(--green-light); border-color: var(--green-mid); }
+
+    .task-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; font-size: 15px; color: transparent; }
+    .task.done .task-check { background: var(--green); border-color: var(--green); color: white; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-emoji { font-size: 20px; margin-bottom: 4px; }
+    .task-name { font-size: 16px; font-weight: 600; color: var(--text); }
+    .task.done .task-name { color: var(--green-deep); }
+    .task-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+    .task.done .task-sub { color: var(--green-dark); }
+
+    /* Calendar */
+    .cal-wrap { margin: 0 16px 20px; background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 18px 20px; }
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-month { font-size: 15px; font-weight: 600; color: var(--text); }
+    .cal-days-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
+    .cal-dh { font-size: 11px; font-weight: 600; color: var(--text3); text-align: center; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day { aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text3); }
+    .cal-day.success { background: var(--green); color: white; font-weight: 600; }
+    .cal-day.today { border: 2px solid var(--green); color: var(--green); font-weight: 600; }
+    .cal-day.today.success { background: var(--green); color: white; border: none; }
+    .cal-day.empty { }
+
+    /* Reward */
+    .reward { margin: 0 16px 20px; border-radius: var(--radius); padding: 18px 20px; border: 0.5px solid var(--border); background: var(--surface); text-align: center; transition: all 0.3s; }
+    .reward.unlocked { background: var(--green-light); border-color: var(--green-mid); }
+    .reward-icon { font-size: 28px; margin-bottom: 8px; }
+    .reward-text { font-size: 14px; color: var(--text2); line-height: 1.5; }
+    .reward.unlocked .reward-text { color: var(--green-deep); font-weight: 500; }
+
+    /* Notif button */
+    .notif-section { margin: 0 16px; }
+    .notif-btn { width: 100%; padding: 16px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background 0.15s; }
+    .notif-btn:active { background: var(--green-light); }
+    .notif-btn.active { background: var(--green); color: white; border-color: var(--green); }
+    .notif-status { font-size: 13px; color: var(--text3); text-align: center; margin-top: 8px; }
+
+    /* Install banner */
+    #install-banner { display: none; margin: 16px 16px 0; background: var(--green-dark); border-radius: var(--radius); padding: 16px 18px; }
+    #install-banner p { font-size: 14px; color: rgba(255,255,255,0.85); margin-bottom: 10px; line-height: 1.4; }
+    #install-btn { background: white; color: var(--green-dark); border: none; border-radius: var(--radius-sm); padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; }
+
+    /* confetti */
+    .confetti-dot { position: fixed; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: cfetti 1s ease-in forwards; z-index: 9999; }
+    @keyframes cfetti { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(200px) rotate(270deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div id="install-banner">
+    <p>Installe cette app sur ton écran d'accueil pour recevoir les notifications à 18h !</p>
+    <button id="install-btn">Installer l'application</button>
+  </div>
+
+  <div class="header">
+    <div class="header-date" id="date-str"></div>
+    <div class="header-title">Mes objectifs</div>
+  </div>
+
+  <div class="streak-banner">
+    <div class="streak-left">
+      <div class="streak-num" id="streak-num">0</div>
+      <div class="streak-label">jours consécutifs</div>
+    </div>
+    <div class="streak-icon" id="streak-icon">🌱</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="ring-wrap">
+      <svg class="ring" width="64" height="64" viewBox="0 0 64 64">
+        <circle class="ring-bg" cx="32" cy="32" r="27"/>
+        <circle class="ring-fill" id="ring-fill" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"/>
+        <text class="ring-pct" id="ring-pct" x="32" y="32" transform="rotate(90,32,32)">0%</text>
+      </svg>
+    </div>
+    <div class="progress-text">
+      <div class="progress-done" id="done-label">0 / 2 tâches</div>
+      <div class="progress-sub" id="done-sub">Commence ta journée 💪</div>
+    </div>
+  </div>
+
+  <div class="section-title">Aujourd'hui</div>
+  <div class="tasks" id="tasks-list">
+    <div class="task" data-id="0" onclick="toggle(0)">
+      <div class="task-check" id="cb-0">✓</div>
+      <div class="task-body">
+        <div class="task-emoji">📚</div>
+        <div class="task-name">Révision</div>
+        <div class="task-sub">Séance de révision du jour</div>
+      </div>
+    </div>
+    <div class="task" data-id="1" onclick="toggle(1)">
+      <div class="task-check" id="cb-1">✓</div>
+      <div class="task-body">
+        <div class="task-emoji">📵</div>
+        <div class="task-name">Réseaux sociaux</div>
+        <div class="task-sub">Limite respectée aujourd'hui</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Ce mois-ci</div>
+  <div class="cal-wrap">
+    <div class="cal-header">
+      <div class="cal-month" id="cal-month"></div>
+    </div>
+    <div class="cal-days-header">
+      <div class="cal-dh">L</div><div class="cal-dh">M</div><div class="cal-dh">M</div>
+      <div class="cal-dh">J</div><div class="cal-dh">V</div><div class="cal-dh">S</div><div class="cal-dh">D</div>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <div class="reward" id="reward-box">
+    <div class="reward-icon" id="reward-icon">🎯</div>
+    <div class="reward-text" id="reward-text">Coche tes deux objectifs pour débloquer ta récompense du jour</div>
+  </div>
+
+  <div class="notif-section">
+    <button class="notif-btn" id="notif-btn" onclick="setupNotification()">
+      🔔 Activer le rappel à 18h
+    </button>
+    <div class="notif-status" id="notif-status"></div>
+  </div>
+</div>
+
+<script>
+const REWARDS = [
+  "Bravo ! Accorde-toi 10 min de quelque chose qui te plaît 🎮",
+  "Journée réussie ! Tu mérites une pause café ☕",
+  "Deux pour deux ! Un épisode de ta série ce soir 🎬",
+  "Mission accomplie ! Un snack de ton choix 🍫",
+  "Excellent ! Envoie un message à quelqu'un que tu aimes 💬",
+  "Journée parfaite ! Une vidéo qui te fait rire 😄",
+  "Bravo ! Ce soir tu dors la conscience tranquille 🌙",
+];
+const ICONS = ["🌱","🌿","🔥","🔥","⚡","🌟","💎"];
+const CIRCUMFERENCE = 2 * Math.PI * 27;
+
+const today = new Date().toISOString().slice(0,10);
+
+let state = {
+  done: JSON.parse(localStorage.getItem("pwa_done") || "[false,false]"),
+  streak: parseInt(localStorage.getItem("pwa_streak") || "0"),
+  last: localStorage.getItem("pwa_last") || "",
+  history: JSON.parse(localStorage.getItem("pwa_history") || "[]"),
+};
+
+if (state.last !== today) {
+  if (state.last) {
+    const prev = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    if (state.last !== prev || !state.done.every(Boolean)) state.streak = 0;
+  }
+  state.done = [false, false];
+  state.last = today;
+  save();
+}
+
+function save() {
+  localStorage.setItem("pwa_done", JSON.stringify(state.done));
+  localStorage.setItem("pwa_streak", state.streak);
+  localStorage.setItem("pwa_last", state.last);
+  localStorage.setItem("pwa_history", JSON.stringify(state.history));
+}
+
+function toggle(id) {
+  state.done[id] = !state.done[id];
+  if (state.done.every(Boolean)) {
+    if (!state.history.includes(today)) {
+      state.history.push(today);
+      state.streak++;
+    }
+    confetti();
+  } else {
+    state.history = state.history.filter(d => d !== today);
+    const prev = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    if (!state.history.includes(prev) && state.streak > 0) state.streak--;
+  }
+  save();
+  render();
+}
+
+function render() {
+  const doneCount = state.done.filter(Boolean).length;
+  const total = state.done.length;
+  const pct = Math.round((doneCount / total) * 100);
+  const allDone = doneCount === total;
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("date-str").textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+
+  document.getElementById("streak-num").textContent = state.streak;
+  document.getElementById("streak-icon").textContent = ICONS[Math.min(state.streak, ICONS.length - 1)];
+  document.getElementById("done-label").textContent = doneCount + " / " + total + " tâche" + (total > 1 ? "s" : "");
+  document.getElementById("done-sub").textContent = allDone ? "Journée parfaite ! 🎉" : doneCount === 0 ? "Commence ta journée 💪" : "Presque là, continue !";
+
+  const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
+  document.getElementById("ring-fill").style.strokeDashoffset = offset;
+  document.getElementById("ring-pct").textContent = pct + "%";
+
+  state.done.forEach((v, i) => {
+    const card = document.querySelector("[data-id='" + i + "']");
+    if (v) card.classList.add("done"); else card.classList.remove("done");
+  });
+
+  const rb = document.getElementById("reward-box");
+  const rt = document.getElementById("reward-text");
+  const ri = document.getElementById("reward-icon");
+  if (allDone) {
+    rb.classList.add("unlocked");
+    ri.textContent = "🎉";
+    rt.textContent = REWARDS[state.streak % REWARDS.length];
+  } else {
+    rb.classList.remove("unlocked");
+    ri.textContent = "🎯";
+    rt.textContent = "Coche tes deux objectifs pour débloquer ta récompense du jour";
+  }
+
+  renderCal();
+  updateNotifBtn();
+}
+
+function renderCal() {
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth(), todayNum = now.getDate();
+  const months = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+  document.getElementById("cal-month").textContent = months[month] + " " + year;
+
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+  const firstDay = new Date(year, month, 1).getDay();
+  const offset = (firstDay === 0 ? 6 : firstDay - 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < offset; i++) {
+    const el = document.createElement("div");
+    el.className = "cal-day empty";
+    grid.appendChild(el);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = year + "-" + String(month+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+    const el = document.createElement("div");
+    el.textContent = d;
+    const isToday = d === todayNum;
+    const success = state.history.includes(dateStr);
+    el.className = "cal-day" + (isToday && success ? " today success" : isToday ? " today" : success ? " success" : "");
+    grid.appendChild(el);
+  }
+}
+
+function confetti() {
+  const colors = ["#1D9E75","#5DCAA5","#FAC775","#7F77DD","#F0997B","#378ADD"];
+  for (let i = 0; i < 30; i++) {
+    const dot = document.createElement("div");
+    dot.className = "confetti-dot";
+    dot.style.left = (10 + Math.random() * 80) + "vw";
+    dot.style.top = (Math.random() * 40) + "vh";
+    dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+    dot.style.animationDelay = (Math.random() * 0.6) + "s";
+    dot.style.width = (6 + Math.random() * 8) + "px";
+    dot.style.height = (6 + Math.random() * 8) + "px";
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 1600);
+  }
+}
+
+async function setupNotification() {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    document.getElementById("notif-status").textContent = "Les notifications ne sont pas supportées sur ce navigateur.";
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") {
+    document.getElementById("notif-status").textContent = "Permission refusée. Active les notifications dans les paramètres.";
+    return;
+  }
+  localStorage.setItem("pwa_notif", "1");
+  scheduleNotification();
+  updateNotifBtn();
+}
+
+function scheduleNotification() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.ready.then(reg => {
+    reg.active && reg.active.postMessage({ type: "SCHEDULE_NOTIF" });
+  });
+}
+
+function updateNotifBtn() {
+  const btn = document.getElementById("notif-btn");
+  const status = document.getElementById("notif-status");
+  if (Notification.permission === "granted" && localStorage.getItem("pwa_notif")) {
+    btn.classList.add("active");
+    btn.textContent = "🔔 Rappel 18h activé";
+    status.textContent = "Tu recevras une notification chaque jour à 18h.";
+  } else {
+    btn.classList.remove("active");
+    btn.textContent = "🔔 Activer le rappel à 18h";
+    status.textContent = "";
+  }
+}
+
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("install-banner").style.display = "block";
+});
+document.getElementById("install-btn").addEventListener("click", async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("install-banner").style.display = "none";
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    console.log("SW registered");
+    if (Notification.permission === "granted" && localStorage.getItem("pwa_notif")) {
+      scheduleNotification();
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
